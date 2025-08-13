@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Matching Game</title>
+    <style>
+        body {
+            background-color: #000;
+            color: #fff;
+            font-family: sans-serif;
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        #main_container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #panel_start,
+        #panel_gameplaying,
+        #panel_gameover {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #panel_start.active,
+        #panel_gameplaying.active,
+        #panel_gameover.active {
+            display: flex;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        #token_container {
+            width: 400px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        #token_container img {
+            width: 100px;
+            height: 100px;
+            cursor: pointer;
+        }
+
+        .matched {
+            outline: 2px solid red;
+        }
+
+        #name_form {
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Matching Game</h1>
+
+    <div id="main_container">
+        <div id="panel_start" class="active">
+            <p>Play a fast-paced game of "memory" and try and beat your best time!</p>
+
+            <label for="difficulty">Select Difficulty:</label>
+            <select id="difficulty">
+                <option value="easy">Easy (3x4)</option>
+                <option value="medium">Medium (4x5)</option>
+                <option value="hard">Hard (5x6)</option>
+            </select>
+
+            <button id="button_playgame">Play the Game</button>
+        </div>        
+
+        <div id="panel_gameplaying">
+            <div>Time elapsed: <span id="time_elapsed">0</span></div>
+            <div id="token_container"></div>
+        </div>
+
+        <div id="panel_gameover">
+            <div>Your time: <span id="time_yourtime">0</span></div>
+            <div>Best time: <span id="time_besttime">0</span></div>
+
+            <form id="name_form" class="hidden">
+                <label for="player_name">You got a top score! Enter your name:</label>
+                <input type="text" id="player_name" required />
+                <button type="submit">Submit</button>
+            </form>
+
+            <div id="leaderboard_container">
+                <h3>Leaderboard (Top 3)</h3>
+                <ol id="leaderboard"></ol>
+            </div>
+
+            <button onclick="location.reload()">Play Again</button>
+        </div>        
+    </div>
+
+    <audio id="correctSound" src="sounds/correct.mp3" preload="auto"></audio>
+    <audio id="incorrectSound" src="sounds/incorrect.mp3" preload="auto"></audio>    
+
+    <script>
+        const panel_start = document.getElementById('panel_start');
+        const panel_gameplaying = document.getElementById('panel_gameplaying');
+        const panel_gameover = document.getElementById('panel_gameover');
+        const button_playgame = document.getElementById('button_playgame');
+        const time_elapsed = document.getElementById('time_elapsed');
+        const token_container = document.getElementById('token_container');
+        const difficultySelect = document.getElementById('difficulty');
+        const correctSound = document.getElementById('correctSound');
+        const incorrectSound = document.getElementById('incorrectSound');
+
+        let token1 = null;
+        let token2 = null;
+        let lockBoard = false;
+        let matchesFound = 0;
+        let timerInterval;
+        let startTime = 0;
+
+        const nameForm = document.getElementById("name_form");
+        const playerNameInput = document.getElementById("player_name");
+        const leaderboardList = document.getElementById("leaderboard");
+
+        button_playgame.onclick = function () {
+            let rows, cols;
+            switch (difficultySelect.value) {
+                case "easy": rows = 3; cols = 4; break;
+                case "medium": rows = 4; cols = 5; break;
+                case "hard": rows = 5; cols = 6; break;
+            }
+
+            const totalTiles = rows * cols;
+            const totalMatches = totalTiles / 2;
+            token_container.style.width = `${cols * 100 + (cols - 1) * 10}px`;
+
+            const assets = ['snorlax.png', 'electrabuzz.png', 'chansey.png', 'oddish.png',
+                'pikachu.png', 'paras.png', 'arcanine.png', 'ponita.png',
+                'venonat.png', 'eggsecute.png', 'machop.png', 'pidgey.png',
+                'psyduck.png', 'tauros.png', 'vulpix.png', 'gloom.png',
+                'krabby.png', 'butterfree.png', 'bulbasaur.png', 'clefairy.png',
+                'koffing.png', 'goldeen.png', 'magikarp.png', 'beedrill.png',
+                'lapras.png', 'meowth.png', 'ekans.png', 'jigglypuff.png',
+                'horsea.png', 'polywog.png', 'sandshrew.png', 'rattata.png',
+                'gengar.png', 'eevee.png', 'bellsprout.png', 'squirtle.png',
+                'seel.png', 'caterpie.png'];
+
+            panel_start.classList.remove('active');
+            panel_gameplaying.classList.add('active');
+
+            startTime = Date.now();
+            time_elapsed.textContent = "0";
+
+            timerInterval = setInterval(() => {
+                const elapsedTime = Math.floor((Date.now() - startTime) / 1000);
+                time_elapsed.textContent = elapsedTime;
+            }, 1000);
+
+            token_container.innerHTML = '';
+            matchesFound = 0;
+
+            const selectedImages = [];
+            for (let i = 0; i < totalMatches; i++) {
+                const index = Math.floor(Math.random() * assets.length);
+                selectedImages.push(assets[index], assets[index]);
+                assets.splice(index, 1);
+            }
+
+            selectedImages.sort(() => 0.5 - Math.random());
+
+            for (let image of selectedImages) {
+                const el = document.createElement('img');
+                el.dataset.secretimage = `images/${image}`;
+                el.src = 'images/pokeball.png';
+                token_container.appendChild(el);
+
+                el.onclick = function () {
+                    if (lockBoard || el === token1 || el === token2) return;
+
+                    el.src = el.dataset.secretimage;
+
+                    if (!token1) {
+                        token1 = el;
+                    } else {
+                        token2 = el;
+                        lockBoard = true;
+
+                        if (token1.dataset.secretimage === token2.dataset.secretimage) {
+                            correctSound.currentTime = 0;
+                            correctSound.play().catch(e => console.warn("Sound error:", e));
+
+                            setTimeout(() => {
+                                token1.classList.add('matched');
+                                token2.classList.add('matched');
+                                token1 = null;
+                                token2 = null;
+                                lockBoard = false;
+
+                                matchesFound++;
+                                if (matchesFound === totalMatches) {
+                                    clearInterval(timerInterval);
+                                    const finalTime = Math.floor((Date.now() - startTime) / 1000);
+                                    document.getElementById('time_yourtime').textContent = finalTime;
+
+                                    setTimeout(() => {
+                                        panel_gameplaying.classList.remove('active');
+                                        panel_gameover.classList.add('active');
+                                        loadLeaderboard();
+                                        checkForLeaderboardEntry(finalTime);
+                                    }, 700);
+                                }
+                            }, 700);
+                        } else {
+                            incorrectSound.currentTime = 0;
+                            incorrectSound.play().catch(e => console.warn("Sound error:", e));
+
+                            setTimeout(() => {
+                                token1.src = 'images/pokeball.png';
+                                token2.src = 'images/pokeball.png';
+                                token1 = null;
+                                token2 = null;
+                                lockBoard = false;
+                            }, 1000);
+                        }
+                    }
+                };
+            }
+        };
+
+        function loadLeaderboard() {
+            const scores = JSON.parse(localStorage.getItem("leaderboard")) || [];
+            leaderboardList.innerHTML = "";
+            scores.forEach(entry => {
+                const li = document.createElement("li");
+                li.textContent = `${entry.name} - ${entry.time}s`;
+                leaderboardList.appendChild(li);
+            });
+
+            const best = scores[0]?.time;
+            document.getElementById("time_besttime").textContent = best !== undefined ? best : "-";
+        }
+
+        function saveScore(name, time) {
+            let scores = JSON.parse(localStorage.getItem("leaderboard")) || [];
+            scores.push({ name, time });
+            scores.sort((a, b) => a.time - b.time);
+            scores = scores.slice(0, 3);
+            localStorage.setItem("leaderboard", JSON.stringify(scores));
+        }
+
+        function checkForLeaderboardEntry(time) {
+            let scores = JSON.parse(localStorage.getItem("leaderboard")) || [];
+            if (scores.length < 3 || time < scores[scores.length - 1].time) {
+                nameForm.classList.remove("hidden");
+                return true;
+            }
+            return false;
+        }
+
+        nameForm.onsubmit = function (e) {
+            e.preventDefault();
+            const name = playerNameInput.value.trim();
+            const time = parseInt(document.getElementById("time_yourtime").textContent);
+            if (name) {
+                saveScore(name, time);
+                loadLeaderboard();
+                nameForm.classList.add("hidden");
+            }
+        };
+    </script>
+</body>
+</html>
+
+

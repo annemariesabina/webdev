@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <title>Simple Chatroom</title>
+
+    <!-- load provided styles for the chatroom UI -->
+    <link rel="stylesheet" href="styles.css">
+
+    <!-- load the helpers.js library, which contains the 'performFetch' function for making fetch requests -->
+    <script src="helpers.js"></script>
+</head>
+
+<body>
+    <!-- header to indicate current chatroom -->
+    <h1 id="chat_header">#chatroom-1</h1>
+
+    <!-- panel to hold username input -->
+    <div id="panel_login">
+        <div class="login-panel">
+            <h2>Enter a username and password to begin chatting.</h2>
+            <p>If you don't have an account this will create one for you.</p>
+            <div id="panel_login_error_missinginfo" class="error-message hidden">Missing information, please try again
+            </div>
+            <div id="panel_login_error_incorrect" class="error-message hidden">Username and/or Password are incorrect
+            </div>
+            <form id="login_form">
+                <input type="text" id="panel_login_username_textbox" placeholder="Your username">
+                <input type="text" id="panel_login_password_textbox" placeholder="Your password">
+                <button id="panel_login_submit_button" type="submit">Join</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- panel to hold chat messages -->
+    <div id="panel_messages">
+        <div id="public_messages"></div>
+        <div id="private_messages"></div>
+    </div>    
+
+    <!-- panel containing the form for new chat messages -->
+    <form id="panel_chat_input">
+        <input id="message_input_textbox" type="text" placeholder="Message #chatroom-1">
+        <button id="message_input_submit_button" type="submit">Send</button>
+    </form>
+
+    <!-- main program -->
+    <script>
+        // obtain DOM references to our UI elements
+        const panel_login = document.getElementById('panel_login');
+        const panel_login_username_textbox = document.getElementById('panel_login_username_textbox');
+        const panel_login_submit_button = document.getElementById('panel_login_submit_button');
+        const panel_login_error_missinginfo = document.getElementById('panel_login_error_missinginfo');
+        const panel_login_error_incorrect = document.getElementById('panel_login_error_incorrect');
+        const panel_messages = document.getElementById('panel_messages');
+        const message_input_textbox = document.getElementById('message_input_textbox');
+        const message_input_submit_button = document.getElementById('message_input_submit_button');
+
+        // working variables
+        let username;
+        let loginTime;
+        let quotes = [];
+
+        fetch("datasets/quotes.json")
+            .then(response => response.json())
+            .then(data => {
+                quotes = data;
+            })
+            .catch(error => {
+                console.error("Failed to load quotes:", error);
+            });
+
+            panel_login_submit_button.onclick = function(event) {
+            event.preventDefault();
+
+            panel_login_error_missinginfo.classList.add("hidden");
+            panel_login_error_incorrect.classList.add("hidden");
+
+            const usernameVal = panel_login_username_textbox.value;
+            const passwordVal = document.getElementById('panel_login_password_textbox').value;
+
+        // show error if fields are empty
+        if (!usernameVal || !passwordVal) {
+            panel_login_error_missinginfo.classList.remove("hidden");
+            return;
+        }
+
+        // call backend to log in or register
+        performFetch({
+            url: 'api.php',
+            method: 'POST',
+            data: {
+                command: 'login_or_register',
+                username: usernameVal,
+                password: passwordVal
+            },
+            success: function(responseText) {
+                const response = JSON.parse(responseText);
+
+                if (response.status === "success") {
+                    username = usernameVal;
+                    panel_login.style.display = 'none';
+                } else {
+                    panel_login_error_incorrect.classList.remove("hidden");
+                }
+
+                if (response.status === "success") {
+                username = usernameVal;
+                loginTime = new Date(); 
+                panel_login.style.display = 'none';
+                }
+
+            },
+            error: function(error) {
+                alert("Something went wrong!");
+            }
+        });
+    };
+
+        message_input_submit_button.onclick = function(event) {
+            event.preventDefault();
+            const input = message_input_textbox.value.trim();
+            // help command
+            if (input.startsWith("/")) {
+                if (input === "/help") {
+                    createMessage({
+                        username: '(private) SYSTEM MESSAGE',
+                        privateMessage: true,
+                        message:
+                            "Valid commands:\n" +
+                            "/help - (private) displays this help message.\n" +
+                            "/clear - (public) clears all messages for everyone.\n" +
+                            "/quote - (public) displays a random quote\n" +
+                            "/define WORD - (public) displays the English definition for WORD."
+                    });
+            // quote command
+                } else if (input === "/quote") {
+                    if (quotes.length > 0) {
+                        const randomQuote = quotes[Math.floor(Math.random() * quotes.length)];
+                        const quoteText = `"${randomQuote.quoteText}"\n- ${randomQuote.quoteAuthor || "Unknown"}`;
+                        const fullMessage = `${username} requested a random quote!\n\n${quoteText}`;
+
+                        performFetch({
+                            url: 'api.php?command=save_message',
+                            method: 'POST',
+                            data: {
+                                username: "(public) SYSTEM MESSAGE",
+                                message: fullMessage
+                            },
+                            success: function(data) {
+                                console.log("Quote sent publicly!");
+                            },
+                            error: function(error) {
+                                alert("Failed to send quote publicly.");
+                            }
+                        });
+                    } else {
+                        createMessage({
+                            username: "(private) SYSTEM MESSAGE",
+                            privateMessage: true,
+                            message: "Quotes are still loading..."
+                        });
+                    }
+                message_input_textbox.value = "";
+                return;
+            // clear command
+                    } else if (input === "/clear") {
+                    performFetch({
+                        url: 'api.php',
+                        method: 'POST',
+                        data: {
+                            command: 'clear_messages'
+                        },
+                        success: function() {
+                            createMessage({
+                                username: "(private) SYSTEM MESSAGE",
+                                privateMessage: true,
+                                message: "All messages have been cleared."
+                            });
+                            getMessages();
+                        },
+                        error: function() {
+                            alert("Failed to clear messages.");
+                        }
+                    });
+                    message_input_textbox.value = "";
+                    return;
+            // define command
+                    } else if (input.startsWith("/define")) {
+                        const parts = input.split(" ");
+                        if (parts.length !== 2 || parts[1].trim() === "") {
+                            createMessage({
+                                username: '(private) SYSTEM MESSAGE',
+                                privateMessage: true,
+                                message: "You must supply a word to define!"
+                            });
+                            return;
+                        }
+                        const wordToDefine = parts[1].trim();
+                        fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${wordToDefine}`)
+                            .then(response => {
+                                if (!response.ok) {
+                                    throw new Error("Definition not found");
+                                }
+                                return response.json();
+                            })
+                            .then(data => {
+                                const definition = data[0].meanings[0].definitions[0].definition;
+                                performFetch({
+                                url: 'api.php?command=save_message',
+                                method: 'POST',
+                                data: {
+                                    username: "(public) SYSTEM MESSAGE",
+                                    message: `${username} requested a word definition!\n\n${wordToDefine} (noun): ${definition}`
+                                },
+                                success: function(data) {
+                                    console.log("Definition displayed successfully!");
+                                },
+                                error: function(error) {
+                                    alert("Failed to display definition.");
+                                }
+                            });
+
+                            })
+                            .catch(error => {
+                                createMessage({
+                                    username: "(private) SYSTEM MESSAGE",
+                                    privateMessage: true,
+                                    message: `${wordToDefine} could not be defined`
+                                });
+                            });
+
+                        return;
+                        } else {
+                        createMessage({
+                            username: '(private) SYSTEM MESSAGE',
+                            privateMessage: true,
+                            message: `Unrecognized command: ${input}`
+                        });
+                        }
+                        message_input_textbox.value = "";
+                        return; 
+                        }
+                        performFetch({
+                            url: 'api.php?command=save_message',
+                            method: 'POST',
+                            data: {
+                                username: username,
+                                message: input
+                            },
+                            success: function(data) {
+                                // alert("Success! " + data);
+                            },
+                            error: function(error) {
+                                alert("An error occurred!");
+                            }
+                        });
+                message_input_textbox.value = "";
+            };
+
+        function getMessages() {
+            performFetch({
+                url: 'api.php?command=get_messages',
+                method: 'post',
+                data: {},
+                success: function(data) {
+                    console.log(data);
+                    const jsonData = JSON.parse(data);
+                    console.log(jsonData); 
+
+                    document.getElementById("public_messages").innerHTML = "";
+
+                    for (let object of jsonData) {
+                        const messageTime = new Date(object.date);
+
+                        if (loginTime && messageTime >= loginTime) {
+                            createMessage({
+                                username: object.username,
+                                message: object.message,
+                                privateMessage: false,
+                                date: object.date,
+                                containerId: "public_messages"
+                            });
+                        }
+                    }
+                    setTimeout( getMessages, 1000 );            
+                },
+                error: function(error) {
+                }
+            })
+        }
+        getMessages();
+
+        function createMessage(args) {
+            // create a container element for this message
+            const div = document.createElement('div');
+            div.classList.add('message');
+
+            // determine if this is a private message -- if so, add the appropriate class
+            if (args.privateMessage) {
+                div.classList.add('private-message');
+            }
+
+            // message header element (username and optional timestamp container)
+            const divHeader = document.createElement('div');
+            divHeader.classList.add('message-header');
+            div.appendChild(divHeader);
+
+            // username element
+            const divUsername = document.createElement('span');
+            divUsername.classList.add('username');
+            divUsername.innerText = args.username;
+            divHeader.appendChild(divUsername);
+
+            // date element (optional)
+            if (args.date) {
+                const divTimestamp = document.createElement('span');
+                divTimestamp.classList.add('timestamp');
+                divTimestamp.innerText = args.date;
+                divHeader.appendChild(divTimestamp);
+            }
+
+            // message text element
+            const divText = document.createElement('div');
+            divText.classList.add('text');
+            divText.innerText = args.message;
+            div.appendChild(divText);
+
+            // add to correct container
+            const containerId = args.privateMessage ? "private_messages" : (args.containerId || "panel_messages");
+            document.getElementById(containerId).appendChild(div);
+        }
+    </script>
+</body>
+</html>

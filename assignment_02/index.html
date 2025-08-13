@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Assignment 02</title>
+        <style>
+            #container {
+                border: 5px solid rgb(0, 0, 0);
+                width: 800px;
+                height: 600px;
+                position: relative;
+                margin: auto;
+            }
+            #background {
+                width: 100%;
+                height: 100%;
+                position: absolute;
+                z-index: 0;
+            }
+            #title {
+                position: absolute;
+                z-index: 1;
+                left: 20px;
+            }
+            #time {
+                position: absolute;
+                z-index: 1;
+                left: 20px;
+                top: 100px;
+                background-color: #ccc;
+                padding-bottom: 40px;
+                padding-left: 15px;
+                padding-right: 15px;
+                padding-top:10px;
+                border-radius: 20px;
+            }
+            #caption {
+                position: absolute;
+                z-index: 1;
+                left: 30px;
+                top: 135px;
+                padding-bottom: 40px;
+                padding-left: 5px;
+                padding-right: 15px;
+                padding-top:4px;
+                border-radius: 20px;
+            }
+            #body {
+                position: absolute;
+                z-index: 1;
+                bottom: 0px;
+                right: 0px;
+            }
+            #head {
+                position: absolute;
+                z-index: 1;
+                right: 75px;
+                bottom: 279px;
+            }
+        </style>
+    </head>
+    <body>
+        <script>
+            // Ask user for a number 
+            let userNumber;
+            while (true) {
+                userNumber = parseInt(prompt("Enter an integer greater than or equal to 3:"), 10);
+                
+                if (!isNaN(userNumber) && userNumber >= 3) {
+                    break;
+                }
+                
+                alert("Invalid input! Please enter a number greater than or equal to 3.");
+            }
+
+            // Function for picking random numbers
+            function getUniqueNumbers(max, count) {
+            let numbers = new Set();
+            while (numbers.size < count) {
+                numbers.add(Math.floor(Math.random() * max) + 1);
+            }
+            return [...numbers]; 
+            }
+
+            // Store in variables for display
+            let [num1, num2, num3] = getUniqueNumbers(userNumber, 3);
+
+            // Array of body images for lego character 
+            const bodyImages = [
+                "images/bodies/body1.png",
+                "images/bodies/body2.png",
+                "images/bodies/body3.png",
+                "images/bodies/body4.png",
+                "images/bodies/body5.png",
+                "images/bodies/body6.png"
+            ];
+
+            // Array of head images for lego character 
+            const headImages = [
+                "images/heads/head1.png",
+                "images/heads/head2.png",
+                "images/heads/head3.png",
+                "images/heads/head4.png",
+                "images/heads/head5.png",
+                "images/heads/head6.png"
+            ];
+
+            // Function to randomly select from array
+            function getRandomImage(imageArray) {
+                return imageArray[Math.floor(Math.random() * imageArray.length)];
+            }
+
+            // Variables to store body and head images that are selected 
+            let bodyImage = getRandomImage(bodyImages);
+            let headImage = getRandomImage(headImages);
+
+            const words = ['Awesome', 'Fantastic', 'Fabulous', 'Superb', 'Perfect', 'Brilliant', 'Coming up Roses'];
+            const greeting = words[parseInt(Math.random() * words.length)];
+
+            // Current time as an object
+            let currentTime = new Date();
+            let hours = currentTime.getHours();
+            let minutes = currentTime.getMinutes().toString().padStart(2, '0');
+
+            // 12-hour format
+            let amPmHours = hours % 12 || 12;
+
+            // Determine AM or PM
+            let dayornight = hours >= 12 ? 'pm' : 'am';
+
+            // Determine time-based greeting
+            let timeGreeting;
+            let backgroundImage;
+
+            // If statement for greetings and backgrounds based on the time of day 
+            if (hours >= 0 && hours < 6) {
+                timeGreeting = "Good Night!";
+                backgroundImage = "images/backgrounds/night.png";
+            } else if (hours >= 6 && hours < 12) {
+                timeGreeting = "Good Morning!";
+                backgroundImage = "images/backgrounds/morning.png";
+            } else if (hours >= 12 && hours < 18) {
+                timeGreeting = "Good Afternoon!";
+                backgroundImage = "images/backgrounds/afternoon.png";
+            } else {
+                timeGreeting = "Good Evening!";
+                backgroundImage = "images/backgrounds/evening.png";
+            }
+
+            document.write(`<div id="container">
+                <h1 id="title">Everything is ${greeting}</h1>
+                <div id="time">The time currently is ${amPmHours}:${minutes} ${dayornight} - ${timeGreeting}</div>
+                <img id="body" src="${bodyImage}">
+                <img id="head" src="${headImage}">
+                <img id="background" src="${backgroundImage}">
+                <div id="caption">Your three lucky numbers are ${num1}, ${num2}, and ${num3}!</div>
+            </div>`);     
+        </script>
+    </body>
+</html>

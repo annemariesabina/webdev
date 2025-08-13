@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Assignment 05</title>
+        <style>
+            body {
+                background-image: url('images/corkboard.jpg');
+            }
+
+            h1 {
+                color: white;
+                font-family: Helvetica;
+                text-align: center;
+            }
+
+            #filter {
+                position: absolute;
+                top: 20px;
+                right: 20px;
+            }
+            #button_add_event {
+                position: absolute;
+                bottom: 20px;
+                right: 20px;
+                width: 50px;
+                height: 50px;
+            }
+            #button_add_event:hover {
+                bottom: 15px;
+                right: 15px;
+                width: 60px;
+                height: 60px;
+            }
+
+            #modal_add_event {
+                box-sizing: border-box;
+                padding: 20px;
+                width: 300px;
+                height: 400px;
+                background-color: #fff;            
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                margin-left: -150px;
+                margin-top: -200px;
+            }
+            .hidden {
+                display: none;
+            }
+    
+            .spring {
+                background-color: rgb(79, 206, 79);                
+            }
+            .summer {
+                background-color: rgb(228, 228, 45);
+            }
+            .fall {
+                background-color: rgb(229, 164, 44);
+            }
+            .winter {
+                background-color: rgb(84, 189, 224);
+            }
+
+            .item {
+                width: 100px;
+                height: 100px;
+                border: 1px solid rgb(35, 35, 35);
+                float: left;
+                margin: 10px;
+                position: relative;
+            }
+
+            .delete-btn {
+                position: absolute;
+                top: 5px;
+                right: 5px;
+                width: 20px;
+                height: 20px;
+                background-color: rgb(28, 28, 28);
+                color: rgb(238, 238, 238);
+                border: none;
+                font-size: 14px;
+                cursor: pointer;
+                display: none; 
+                border-radius: 50%;
+            }
+
+            .item:hover .delete-btn {
+                display: block; 
+            }
+
+            #info_panel {
+            box-sizing: border-box;
+            padding: 20px;
+            width: 300px;
+            height: auto;
+            background-color: #fff;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            border: 2px solid black;
+            }
+
+            #info_panel.hidden {
+                display: none;
+            }
+
+            #modal_edit_event {
+            box-sizing: border-box;
+            padding: 20px;
+            width: 300px;
+            height: 400px;
+            background-color: #fff;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            border: 2px solid black;
+            }
+
+            .edit-btn {
+            position: absolute;
+            bottom: 5px;
+            right: 5px;
+            width: 30px;
+            height: 20px;
+            background-color: rgb(28, 28, 28);
+            color: rgb(238, 238, 238);
+            border: none;
+            font-size: 12px;
+            cursor: pointer;
+            display: none; 
+            border-radius: 5px;
+            }
+
+            .item:hover .edit-btn {
+                display: block;
+            }
+        </style>
+    </head>
+    <body>
+        <h1>Seasonal To-Do List</h1>
+
+        <select id="filter">
+            <option value="all">Show All</option>
+            <option value="spring">Show Spring</option>
+            <option value="summer">Show Summer</option>
+            <option value="fall">Show Fall</option>
+            <option value="winter">Show Winter</option>
+        </select>        
+
+        <img id="button_add_event" src="images/add_button.png"></img>
+
+        <div id="modal_add_event" class="hidden">
+            <h2>Add New Event</h2>
+            <form>
+                <div>
+                    <label for="modal_add_event_title">Title:</label>
+                    <input type="text" id="modal_add_event_title">
+                </div>
+                <div>
+                    <label for="modal_add_event_season">Season</label>
+                    <select id="modal_add_event_season">
+                        <option value="">Select a season</option>
+                        <option value="spring">Spring</option>
+                        <option value="summer">Summer</option>
+                        <option value="fall">Fall</option>
+                        <option value="winter">Winter</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="modal_add_event_content">Content</label>
+                    <textarea id="modal_add_event_content"></textarea>                    
+                </div>
+                <div>
+                    <button id="modal_add_event_save">Save</button>
+                    <button id="modal_add_event_cancel">Cancel</button>
+                </div>
+            </form>
+            <div id="error_message" style="color: rgb(216, 21, 21);"></div>
+        </div>
+
+        <div id="existing_items"></div>   
+
+        <div id="modal_edit_event" class="hidden">
+            <h2>Edit Event</h2>
+            <form>
+                <div>
+                    <label for="modal_edit_event_title">Title:</label>
+                    <input type="text" id="modal_edit_event_title">
+                </div>
+                <div>
+                    <label for="modal_edit_event_season">Season</label>
+                    <select id="modal_edit_event_season">
+                        <option value="spring">Spring</option>
+                        <option value="summer">Summer</option>
+                        <option value="fall">Fall</option>
+                        <option value="winter">Winter</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="modal_edit_event_content">Content</label>
+                    <textarea id="modal_edit_event_content"></textarea>                    
+                </div>
+                <div>
+                    <button id="modal_edit_event_save">Save Changes</button>
+                    <button id="modal_edit_event_cancel">Cancel</button>
+                </div>
+            </form>
+        </div>        
+        
+        <div id="info_panel" class="hidden">
+            <h2>Item Details</h2>
+            <p><strong>Title:</strong> <span id="info_title"></span></p>
+            <p><strong>Season:</strong> <span id="info_season"></span></p>
+            <p><strong>Description:</strong> <span id="info_description"></span></p>
+            <p><strong>Created At:</strong> <span id="info_created"></span></p>
+            <p><strong>Last Accessed:</strong> <span id="info_accessed"></span></p>
+            <button id="info_close">Close</button>
+        </div>        
+
+        <script>
+            const button_add_event = document.querySelector('#button_add_event');
+            const modal_add_event = document.querySelector('#modal_add_event');
+            const modal_add_event_cancel = document.getElementById('modal_add_event_cancel');
+            const modal_add_event_save = document.getElementById('modal_add_event_save');
+            const filterDropdown = document.getElementById('filter');
+            const infoPanel = document.getElementById('info_panel');
+            const infoTitle = document.getElementById('info_title');
+            const infoSeason = document.getElementById('info_season');
+            const infoDescription = document.getElementById('info_description');
+            const infoCreated = document.getElementById('info_created');
+            const infoAccessed = document.getElementById('info_accessed');
+            const infoClose = document.getElementById('info_close');
+
+        
+            function showInfoPanel(item) {
+                infoTitle.innerText = item.dataset.title;
+                infoSeason.innerText = item.dataset.season;
+                infoDescription.innerText = item.dataset.content;
+                infoCreated.innerText = item.dataset.created;
+                const accessedTime = new Date().toLocaleString();
+                item.dataset.accessed = accessedTime;
+                infoAccessed.innerText = accessedTime;
+                infoPanel.classList.remove('hidden');
+            }
+        
+            infoClose.onclick = function() {
+                console.log("Closing info panel"); 
+                infoPanel.classList.add('hidden');
+            };
+        
+            function clearFormFields() {
+                document.querySelector('#modal_add_event_title').value = "";
+                document.querySelector('#modal_add_event_season').value = "";
+                document.querySelector('#modal_add_event_content').value = "";
+                document.getElementById('error_message').innerText = ""; 
+            }
+        
+            function filterItems() {
+                const selectedSeason = filterDropdown.value;
+                const items = document.querySelectorAll('.item');
+        
+                items.forEach(item => {
+                    if (selectedSeason === "all" || item.classList.contains(selectedSeason)) {
+                        item.style.display = "block"; 
+                    } else {
+                        item.style.display = "none"; 
+                    }
+                });
+            }
+        
+            filterDropdown.onchange = filterItems;
+        
+            button_add_event.onclick = function(event) {
+                clearFormFields();
+                filterDropdown.value = "all";
+                filterItems(); 
+                modal_add_event.classList.remove('hidden');
+            };
+        
+            modal_add_event_cancel.onclick = function(event) {
+                event.preventDefault();
+                clearFormFields();
+                modal_add_event.classList.add('hidden');
+            };
+        
+            modal_add_event_save.onclick = function(event) {
+                event.preventDefault();
+        
+                const title = document.querySelector('#modal_add_event_title').value.trim();
+                const season = document.querySelector('#modal_add_event_season').value;
+                const content = document.querySelector('#modal_add_event_content').value.trim();
+                const errorMessage = document.getElementById('error_message');
+        
+                if (!title || !season || !content) {
+                    errorMessage.innerText = "Please fill out all fields: Title, Season, and Content.";
+                    return; 
+                }
+                errorMessage.innerText = ""; 
+        
+                const el = document.createElement('div');
+                el.classList.add('item', season);
+                
+                el.innerHTML = `<span class="item-title">${title}</span>`;
+                el.dataset.title = title;
+                el.dataset.season = season;
+                el.dataset.content = content;
+                el.dataset.created = new Date().toLocaleString();
+                el.dataset.accessed = "Never";
+        
+                const deleteBtn = document.createElement('button');
+                deleteBtn.classList.add('delete-btn');
+                deleteBtn.innerText = "X";
+        
+                deleteBtn.onclick = function(event) {
+                    event.stopPropagation(); 
+                    el.remove(); 
+                    filterItems(); 
+                };
+        
+                el.appendChild(deleteBtn);
+        
+                el.onclick = function(event) {
+                    if (event.target !== deleteBtn) { 
+                        showInfoPanel(el);
+                    }
+                };
+
+                const editBtn = document.createElement('button');
+                editBtn.classList.add('edit-btn');
+                editBtn.innerText = "Edit";
+                editBtn.onclick = function(event) {
+                    event.stopPropagation();
+                    openEditModal(el);
+                };
+                el.appendChild(editBtn);
+        
+                document.getElementById('existing_items').appendChild(el);
+                clearFormFields();
+                modal_add_event.classList.add('hidden');
+        
+                filterItems(); 
+            };
+
+            const modalEditEvent = document.getElementById('modal_edit_event');
+            const modalEditEventSave = document.getElementById('modal_edit_event_save');
+            const modalEditEventCancel = document.getElementById('modal_edit_event_cancel');
+
+            let currentEditItem = null; 
+
+            function openEditModal(item) {
+                currentEditItem = item;
+                document.getElementById('modal_edit_event_title').value = item.dataset.title;
+                document.getElementById('modal_edit_event_season').value = item.dataset.season;
+                document.getElementById('modal_edit_event_content').value = item.dataset.content;
+                modalEditEvent.classList.remove('hidden');
+            }
+
+            modalEditEventSave.onclick = function(event) {
+            event.preventDefault();
+            
+            if (!currentEditItem) return;
+            const newTitle = document.getElementById('modal_edit_event_title').value.trim();
+            const newSeason = document.getElementById('modal_edit_event_season').value;
+            const newContent = document.getElementById('modal_edit_event_content').value.trim();
+
+            if (!newTitle || !newSeason || !newContent) {
+                alert("Please fill out all fields before saving.");
+                return;
+            }
+
+            const titleSpan = currentEditItem.querySelector('.item-title');
+            if (titleSpan) {
+                titleSpan.innerText = newTitle;
+            } else {
+                currentEditItem.insertAdjacentHTML('afterbegin', `<span class="item-title">${newTitle}</span>`);
+            }
+
+            currentEditItem.dataset.title = newTitle;
+            currentEditItem.dataset.season = newSeason;
+            currentEditItem.dataset.content = newContent;
+            currentEditItem.className = `item ${newSeason}`;
+
+            let deleteBtn = currentEditItem.querySelector('.delete-btn');
+            let editBtn = currentEditItem.querySelector('.edit-btn');
+
+            if (!deleteBtn) {
+                deleteBtn = document.createElement('button');
+                deleteBtn.classList.add('delete-btn');
+                deleteBtn.innerText = "X";
+                deleteBtn.onclick = function(event) {
+                    event.stopPropagation(); 
+                    currentEditItem.remove(); 
+                    filterItems();
+                };
+                currentEditItem.appendChild(deleteBtn);
+            }
+
+            if (!editBtn) {
+                editBtn = document.createElement('button');
+                editBtn.classList.add('edit-btn');
+                editBtn.innerText = "✏️";
+                editBtn.onclick = function(event) {
+                    event.stopPropagation();
+                    openEditModal(currentEditItem);
+                };
+                currentEditItem.appendChild(editBtn);
+            }
+
+            modalEditEvent.classList.add('hidden');
+            filterItems();
+             };
+
+            modalEditEventCancel.onclick = function(event) {
+                event.preventDefault();
+                modalEditEvent.classList.add('hidden');
+                currentEditItem = null;
+            };
+
+        </script>        
+    </body>
+</html>

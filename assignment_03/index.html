@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Gotta Catch 'em All!</title>
+        <style>
+            #game {
+                width: 800px;
+                height: 600px;
+                float: left;
+                position: relative;
+            }
+            #instructions {
+                float: left;       
+                width: 600px;        
+                margin-left: 20px; 
+                margin-top: 10px;
+                padding: 10px;   
+                box-sizing: border-box; 
+            }
+            #background {
+                width: 100%;
+            }
+            .grass {
+                position: absolute;
+                z-index: 1;
+                cursor: pointer; 
+            }
+            #grass1 {
+                bottom: 0px;
+                left: 0px;
+            }
+            #grass2 {
+                bottom: 0px;
+                left: 275px;
+            }
+            #grass3 {
+                bottom: 0px;
+                right: 0px;
+            }
+            .grass:hover {
+                background-color: rgba(255, 255, 0, 0.3);
+            }
+            #buttonContainer {
+                display: flex;
+                gap: 15px;  
+            }
+            #pokedex {
+            margin-top: 15px; 
+            }
+            #pokedex table {
+            border-collapse: collapse; 
+            margin-top: 15px; 
+            }
+            #pokedex th, 
+            #pokedex td {
+                border: 2px solid rgb(184, 227, 185);
+                padding: 5px 15px;
+                text-align: left;
+            }
+        </style>
+    </head>
+    <body>
+        <div id="container">
+            <div id="game">
+                <img id="background" src="images/environment_forestbackground.png" alt="Forest Background">
+                <img id="grass1" class="grass" src="images/grass.png" alt="Grass 1">
+                <img id="grass2" class="grass" src="images/grass.png" alt="Grass 2">
+                <img id="grass3" class="grass" src="images/grass.png" alt="Grass 3">
+            </div>
+
+            <div id="instructions">
+                <h1>Gotta Catch 'em All!</h1>
+                <p>
+                    Click on one of the three patches of grass to see what's hiding behind. Your goal is to collect as many Pokemon as you can! You will use 1 Pokeball each time you click a grass patch. You might find a Pokemon, secure more Pokeballs, or find nothing.
+                </p>
+                <p>
+                    When you're done, click "Play Again" to start another round. Once you run out of Pokeballs the game is over. Good luck!
+                </p>
+                <h2>Results</h2>
+                <p id="results">Pick a patch of grass to see what's hiding behind!</p>
+                <p>Pokeballs left: <span id="pokeballs_left">5</span></p>
+                <p>Pokemon caught: <span id="pokemon_caught">0</span></p>
+
+                <div id="buttonContainer">
+                    <button id="button_playagain" style="display: none;">Play Again</button>
+                    <button id="button_newgame" style="display: none;">Reset Entire Game</button>
+                </div>
+                <h2>Result History</h2>
+                <ul id="resultHistory"></ul>
+                <button id="buttonClearhistory">Clear History</button>
+                <div id="pokedex"></div>
+            </div>
+        </div>
+
+        <script>
+            const grass1 = document.getElementById('grass1');
+            const grass2 = document.getElementById('grass2');
+            const grass3 = document.getElementById('grass3');
+            const results = document.getElementById('results');
+            const pokeballs_left = document.getElementById('pokeballs_left');
+            const pokemon_caught = document.getElementById('pokemon_caught');
+            const button_playagain = document.getElementById('button_playagain');
+            const resultHistory = document.getElementById('resultHistory');
+            const buttonClear = document.getElementById('buttonClearhistory');
+
+            let pokeballsLeft = 5;
+            let pokemonCaught = 0;
+            let arrangement = [];  
+            let roundActive = true;
+            let hasShownCompleteSetAlert = false;
+
+            // Graph  
+            let pokedex = {
+            Pikachu: 0,
+            Bulbasaur: 0,
+            Charmander: 0,
+            Squirtle: 0,
+            Eevee: 0
+            };
+            const barColors = {
+            Pikachu: 'yellow',
+            Bulbasaur: 'green',
+            Charmander: 'orange',
+            Squirtle: 'blue',
+            Eevee: 'brown'
+            };
+
+            // Pokemon array
+            const pokemonArray = [
+                { name: 'Pikachu', image: 'images/pikachu.png' },
+                { name: 'Bulbasaur', image: 'images/bulbasaur.png' },
+                { name: 'Charmander', image: 'images/charmander.png' },
+                { name: 'Squirtle', image: 'images/squirtle.png' },
+                { name: 'Eevee', image: 'images/eevee.png' }
+            ];
+
+            // Randomize array
+            function shuffle(array) {
+                for (let i = array.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [array[i], array[j]] = [array[j], array[i]];
+                }
+                return array;
+            }
+
+            // New round function
+            function setupRound() {
+                roundActive = true;
+                results.innerText = "Pick a patch of grass to see what's hiding behind!";
+                grass1.src = 'images/grass.png';
+                grass2.src = 'images/grass.png';
+                grass3.src = 'images/grass.png';
+                button_playagain.style.display = 'none';
+
+                // Possible options
+                arrangement = ['pokemon', 'pokeballs', 'nothing'];
+                shuffle(arrangement);
+                grass1.style.pointerEvents = 'auto';
+                grass2.style.pointerEvents = 'auto';
+                grass3.style.pointerEvents = 'auto';
+            }
+
+            function updatePokedex() {
+                const pokedexDiv = document.getElementById('pokedex');
+    
+                let html = '<table>';
+                // Sections for the table
+                html += '<tr><th>Pokemon</th><th>Count</th><th>Histogram</th></tr>';
+
+                for (let pokemonName in pokedex) {
+                    let count = pokedex[pokemonName];
+                    let barWidth = count * 10;
+                    let color = barColors[pokemonName] || 'blue';
+
+                    html += `<tr>
+                        <td>${pokemonName}</td>
+                        <td>${count}</td>
+                        <td>
+                            <div 
+                                style="background-color: ${color}; 
+                                    display: inline-block; 
+                                    height: 15px; 
+                                    width: ${barWidth}px;">
+                                &nbsp;
+                            </div>
+                        </td>
+                    </tr>`;
+                }
+                html += '</table>';
+                pokedexDiv.innerHTML = html;
+
+            // Check for one of each Pokemon
+            let oneOfEach = true;
+            for (let pokemonName in pokedex) {
+                if (pokedex[pokemonName] < 1) {
+                    oneOfEach = false;
+                    break;
+                }
+            }
+            // The alert !
+            if (oneOfEach && !hasShownCompleteSetAlert) {
+                alert("Congratulations! You've caught one of each Pokémon, YAY!");
+                hasShownCompleteSetAlert = true;
+            }
+            }
+
+            // Reveal
+            function revealPatch(patchIndex, grassElement) {
+                if (!roundActive) return; 
+
+                // Game over text
+                if (pokeballsLeft <= 0) {
+                    results.innerText = " No more Pokeballs left! Game over!";
+                    return;
+                }
+                pokeballsLeft -= 1;
+                pokeballs_left.innerText = pokeballsLeft;
+
+                const item = arrangement[patchIndex];
+                if (item === 'pokemon') {
+                    const randomPokemon = pokemonArray[Math.floor(Math.random() * pokemonArray.length)];
+                    grassElement.src = randomPokemon.image;
+                    results.innerText = `You caught a(n) ${randomPokemon.name}!`;
+                    pokemonCaught += 1;
+                    pokemon_caught.innerText = pokemonCaught;
+                    pokedex[randomPokemon.name]++;
+                    updatePokedex();      
+                } 
+                else if (item === 'pokeballs') {
+                    grassElement.src = 'images/pokeballs.png';
+                    results.innerText = "You found 2 Pokeballs!";
+                    pokeballsLeft += 2;
+                    pokeballs_left.innerText = pokeballsLeft;
+                } 
+                else {
+                    grassElement.src = '';
+                    results.innerText = "There's nothing here!";
+                }
+
+                // Adding to result history
+                const newResult = document.createElement('li');
+                newResult.innerText = results.innerText;
+                resultHistory.insertBefore(newResult, resultHistory.firstChild);
+                lockPatches();
+                button_playagain.style.display = 'block';
+
+                // Game over if statement 
+                if (pokeballsLeft <= 0) {
+                    results.innerText += " No more Pokeballs left! Game over!";
+                    button_playagain.style.display = 'none'; 
+                    button_newgame.style.display = 'inline-block';
+                }
+                roundActive = false; 
+            }
+
+            function lockPatches() {
+                grass1.style.pointerEvents = 'none';
+                grass2.style.pointerEvents = 'none';
+                grass3.style.pointerEvents = 'none';
+            }
+
+            grass1.onclick = function() {
+                revealPatch(0, grass1);
+            }
+            grass2.onclick = function() {
+                revealPatch(1, grass2);
+            }
+            grass3.onclick = function() {
+                revealPatch(2, grass3);
+            }
+
+            // Play Again
+            button_playagain.onclick = function() {
+                if (pokeballsLeft <= 0) {
+                    results.innerText = " Game Over! No more Pokeballs left!";
+                    return;
+                }
+                setupRound();
+            }
+            setupRound();
+            const button_newgame = document.getElementById('button_newgame');
+            // Reset the game 
+            button_newgame.onclick = function() {
+                pokeballsLeft = 5;
+                pokemonCaught = 0;
+                pokeballs_left.innerText = pokeballsLeft;
+                pokemon_caught.innerText = pokemonCaught;
+                results.innerText = "Pick a patch of grass to see what's hiding behind!";
+                button_newgame.style.display = 'none';
+                resultHistory.innerHTML = ''; 
+                setupRound();
+            }
+            // Clear the history
+            buttonClearhistory.onclick = function() {
+            resultHistory.innerHTML = '';
+            };
+        </script>
+    </body>
+</html>

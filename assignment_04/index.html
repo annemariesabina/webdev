@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+    <title>Design Your Own Hogwarts!</title>
+    <style type="text/css">
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-family: Helvetica;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        p {
+            text-align: left;
+            margin-bottom: 5px;
+            margin-left: 9px;
+        }
+
+        #container {
+          display: flex;
+          align-items: flex-start;
+          gap: 20px;
+          max-width: 100%;
+        }
+
+        #user-map {
+            width: 320px;
+            height: 320px;
+            display: grid;
+            grid-template-columns: repeat(10, 32px);
+            grid-template-rows: repeat(10, 32px);
+            border: 1px solid rgb(27, 27, 27);
+        }
+
+        .tile {
+            width: 32px;
+            height: 32px;
+            box-sizing: border-box;
+        }
+        
+        .tile:hover {
+            border: 2px solid rgb(193, 28, 239);
+        }
+
+        #tile-map {
+            height: auto;
+            flex-grow: 1;
+            display: flex;
+            flex-wrap: wrap; 
+            gap: 5px;
+            padding: 10px;
+            background-color: #fff;
+            max-width: 1000px;
+        }
+
+        .tile-img {
+            width: 32px;
+            height: 32px;
+            cursor: pointer;
+            border: 1px solid transparent;
+        }
+
+        .tile-img:hover {
+            border: 1px solid rgb(193, 28, 239);
+            background-color: rgba(193, 28, 239, 0.3);
+        }
+
+        .selected {
+            border: 2px solid rgb(193, 28, 239); 
+            box-shadow: 0 0 5px rgb(193, 28, 239);
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Design Your Own Hogwarts!</h1>
+
+    <!-- load in the image array file -->
+    <script src="image_array.js"></script>
+
+    <div id="container">
+      <div id="user-map"></div>
+      <div>
+          <p>Click on a tile here to select it. Then click on the map to the left to place the tile.</p>
+          <div id="tile-map"></div>
+      </div>
+    </div>
+
+    <script>
+        let selectedTile = null;
+
+        // add box placeholders for user's map
+        const userMap = document.getElementById("user-map");
+
+        for (let i = 0; i < 100; i++) { 
+            let tile = document.createElement("div");
+            tile.classList.add("tile");
+            tile.addEventListener("click", function () {
+                if (selectedTile) { 
+                    tile.style.backgroundImage = `url('${selectedTile}')`;
+                    tile.style.backgroundSize = "cover"; 
+                }
+            });
+
+            userMap.appendChild(tile);
+        }
+        // add tiles
+        document.addEventListener("DOMContentLoaded", function () {
+        const tileMap = document.getElementById("tile-map");
+
+        array_library.forEach(imageSrc => {
+            let img = document.createElement("img");
+            img.src = imageSrc; 
+            img.classList.add("tile-img"); 
+        
+        // user can select tile
+        img.addEventListener("click", function () {
+            document.querySelectorAll(".tile-img").forEach(tile => tile.classList.remove("selected"));
+            img.classList.add("selected");
+            selectedTile = imageSrc;
+        });
+        tileMap.appendChild(img);
+        });
+        });
+    </script>
+</body>
+</html>
+
+

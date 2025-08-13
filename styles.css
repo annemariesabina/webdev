@@ -1,0 +1,154 @@
+html, body {
+    height: 100%;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    background-color: rgb(20, 20, 20);
+}
+
+.header {
+    display: flex;
+    position: relative;
+    padding: 20px;
+    background-color: rgb(16, 16, 16); 
+    color: whitesmoke;
+    height: 55px; 
+    width: 100%;
+}
+
+.header h1 {
+    margin: 0;
+    font-size: 40px;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+}
+
+.nav-link {
+    color: whitesmoke;
+    text-decoration: none;
+    font-size: 18px;
+    position: absolute;
+    top: 30px;
+    right: 70px;
+    display: flex;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 400;
+}
+
+.nav-link:hover {
+    text-decoration: underline;
+}
+
+  h2 {
+    color: whitesmoke;
+    text-align:center;
+    margin-top: 40px;
+    margin-bottom: 1px;
+    font-size: 35px;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 600;
+  }
+
+  h3 {
+    color:black;
+    bottom: 10px;
+    right: 20px;
+    z-index: 1;
+    position: fixed;
+    display: block; 
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 500;
+  }
+
+.icon-container {
+    display: grid;
+    gap: 30px;
+    width: 90%;
+    max-width: 1500px;
+    place-items: center; 
+    padding: 20px;
+    margin: 0 auto;
+}
+
+.icon {
+    color: whitesmoke;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 5px;
+    width: 100%;
+    max-width: 500px;
+    aspect-ratio: unset;
+    flex-direction: column;
+    aspect-ratio: 1 / 1;
+}
+
+.icon img {
+    width: 100%; 
+    height: auto;
+    max-height: 400px; 
+    object-fit: contain;
+    color: whitesmoke;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 100;
+}
+
+.icon-label {
+    margin-top: 0;
+    font-size: 16px;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 200;
+    text-align: center;
+    color: whitesmoke;
+}
+
+img:hover {
+    width: 120%;
+}
+
+/* Desktop View - 10 Icons in Row */
+@media (min-width: 961px) {
+    .icon-container {
+        grid-template-columns: repeat(10, 1fr);
+    }
+
+    .footer {
+        height: 200px;
+    }
+}
+
+/* Tablet View - Two rows of 5 Icons */
+@media (min-width: 481px) and (max-width: 960px) {
+    .icon-container {
+        grid-template-columns: repeat(5, 1fr);
+    }
+
+    .footer {
+        height: 75px;
+    }
+}
+
+/* Mobile View - One Icon per Row */
+@media (max-width: 480px) {
+    .icon-container {
+        grid-template-columns: repeat(1, 1fr);
+    }
+
+    .nav-link {
+        margin-top: 40px;
+    }
+
+    .footer {
+        height: 75px;
+    }
+}
+
+.footer {
+    padding: 10px;
+    background-color: whitesmoke;
+    width: 100%;
+    bottom: 0;
+    display: flex;
+    position: fixed;
+    /*position: absolute;*/
+}

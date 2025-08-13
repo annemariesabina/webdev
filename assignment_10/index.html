@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>To Do List with Vue</title>
+
+    <!-- Provided stylesheet -->
+    <link rel="stylesheet" href="styles.css">
+
+    <!-- Load in the Vue library -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+
+    <!-- Load in our helpers library, which lets us make fetch requests -->
+    <script src="helpers.js"></script>
+</head>
+
+<body>
+    <h1>To Do List with Vue</h1>
+    <!-- The root element for our Vue app-->           
+
+    <div id="app">
+
+        <!-- Toolbar -->
+        <div class="toolbar">
+            <button class="primary" @click="showAddNewItemPanel">Add Item</button>
+            <button class="primary" @click="saveToServer">Save To-Do List</button>
+            <div v-if="saveMessageVisible" class="save-message">Saved!</div>
+        </div>
+
+        <select id="filterCategory" v-model="selectedCategoryFilter">
+            <option value="All">All</option>
+            <option
+              v-for="(category, idx) in allCategories"
+              :key="category"
+              :value="category"
+            >
+              {{ category }}
+            </option>
+          </select> 
+
+        <!-- Panel: Add New Item -->
+        <div class="panel" id="panelAddItem" v-if="isAddPanelVisible">
+            <button class="close-button light" @click="hideEditItemPanel">✕</button>
+
+            <h2>Add New Item</h2>
+
+            <div class="error-message" v-if="isAddPanelErrorMessageVisible">
+                Please fill out the form fully.
+            </div>
+
+            <div class="form-row">
+                <label for="itemTitle">Title</label>
+                <input type="text" id="itemTitle" v-model="addNewItemTitle">
+            </div>
+            <div class="form-row">
+                <label for="itemDescription">Description</label>
+                <textarea id="itemDescription" rows="3" v-model="addNewItemDescription"></textarea>
+            </div>
+            <div class="form-row">
+                <label for="itemCategory">Category</label>
+                <select id="itemCategory" v-model="addNewItemCategory">
+                    <option v-for="(item, index) in allCategories" :key="item" :value="item">{{item}}</option>
+                </select>
+            </div>
+            <button class="secondary" @click="saveNewItem">Save Item</button>
+        </div>
+
+        <!-- Panel: Edit Existing Item -->
+        <div class="panel" id="panelEditItem" v-if="isEditPanelVisible">
+            <button class="close-button light" @click="hideEditItemPanel">✕</button>
+            <h2>Edit Item</h2>
+            <div class="form-row">
+                <label for="editTitle">Title</label>
+                <input type="text" id="editTitle" v-model="editItemTitle">
+            </div>
+            <div class="form-row">
+                <label for="editDescription">Description</label>
+                <textarea id="editDescription" rows="3" v-model="editItemDescription"></textarea>
+            </div>
+            <div class="form-row">
+                <label for="editCategory">Category</label>
+                <select id="editCategory" v-model="editItemCategory">
+                    <option v-for="(cat, idx) in allCategories" :key="cat" :value="cat">{{ cat }}</option>
+                </select>
+            </div>
+        
+            <button class="secondary" @click="updateItem">Update Item</button>
+        </div>
+
+        <!-- Panel for Existing To-Do Items -->
+        <div class="todo-grid" id="panelExistingToDoItems" v-if="isExistingToDoListPanel">
+                <div class="todo-card" :class="{ complete: item.completed }"
+                v-for="(item, index) in filteredItems"
+                :key="item.id">
+                <span
+                class="category-tag"
+                :style="{ backgroundColor: categoryColors[item.category] || 'black' }"
+                >
+                {{ item.category }}
+                </span>
+
+                <h3>{{item.title}}</h3>
+                <p>{{item.description}}</p>
+
+                <div class="card-actions">
+                    <button class="light" v-if="!item.completed" @click="openEditItem(index)">Edit</button>
+                    <button class="light" @click="toggleComplete(index)">
+                        <span v-if="item.completed">Mark as Active</span>
+                        <span v-else>Mark as Complete</span>
+                    </button>                    
+                    <button class="light" @click="deleteItem(index)">Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        Vue.createApp({
+            data: function() {
+                return {
+                    isAddPanelVisible: false,
+                    isEditPanelVisible: false,
+                    isExistingToDoListPanel: true,
+                    isAddPanelErrorMessageVisible: false,
+
+                    addNewItemTitle: '',
+                    addNewItemDescription: '',
+                    addNewItemCategory: '',
+                    
+                    allCategories: ['Personal', 'School', 'Home', 'Work', 'Play'],
+
+                    categoryColors: {
+                    Personal: 'blue',
+                    School: 'purple',
+                    Home: 'green',
+                    Work: 'orange',
+                    Play: 'pink'
+                    },
+
+                    existingItems: [],
+
+                    saveMessageVisible: false,
+                    editItemIndex: null,
+                    editItemTitle: '',
+                    editItemDescription: '',
+                    editItemCategory: '',
+
+                    selectedCategoryFilter: 'All'
+                }
+            },
+
+            methods: {
+                showAddNewItemPanel: function() {
+                    this.isAddPanelVisible = true;
+                    this.isExistingToDoListPanel = false;
+                },
+
+                hideAddNewItemPanel: function() {
+                    this.isAddPanelVisible = false;
+                    this.isExistingToDoListPanel = true;                
+                },
+
+                saveNewItem: function() {
+                    if (
+                        this.addNewItemTitle.length == 0 ||
+                        this.addNewItemDescription.length == 0 ||
+                        this.addNewItemCategory.length == 0
+                    ) {
+                        this.isAddPanelErrorMessageVisible = true;
+                        return;
+                    }
+
+                    this.isAddPanelErrorMessageVisible = false;
+
+                    this.existingItems.push({
+                        id: crypto.randomUUID(),
+                        title: this.addNewItemTitle,
+                        description: this.addNewItemDescription,
+                        category: this.addNewItemCategory,
+                        completed: false
+                    });
+
+                    this.addNewItemTitle = '';
+                    this.addNewItemDescription = '';
+                    this.addNewItemCategory = '';
+
+                    this.isAddPanelVisible = false;
+                    this.isExistingToDoListPanel = true;
+                    },
+
+                    deleteItem: function(index) {
+                    this.existingItems.splice(index, 1);
+                    },
+
+                    toggleComplete: function(index) {
+                    this.existingItems[index].completed = !this.existingItems[index].completed;
+                    },
+
+                    openEditItem: function(index) {
+                    const item = this.existingItems[index];
+
+                    this.editItemIndex = index;
+                    this.editItemTitle = item.title;
+                    this.editItemDescription = item.description;
+                    this.editItemCategory = item.category;
+
+                    this.isEditPanelVisible = true;
+                    this.isExistingToDoListPanel = false;
+                    },
+
+                    hideEditItemPanel: function() {
+                    this.isEditPanelVisible = false;
+                    this.isExistingToDoListPanel = true;
+                    },
+
+                    updateItem: function() {
+                    if (
+                        this.editItemTitle.length == 0 ||
+                        this.editItemDescription.length == 0 ||
+                        this.editItemCategory.length == 0
+                    ) {
+                        return; 
+                    }
+
+                    const item = this.existingItems[this.editItemIndex];
+                    item.title = this.editItemTitle;
+                    item.description = this.editItemDescription;
+                    item.category = this.editItemCategory;
+
+                    this.hideEditItemPanel();
+                    },
+
+                    saveToServer: function () {
+                    performFetch({
+                        url: 'save_list.php',
+                        method: 'POST',
+                        data: {
+                            todoData: JSON.stringify(this.existingItems)
+                        },
+                        success: () => {
+                            console.log('Saved successfully!');
+                            this.saveMessageVisible = true;
+                            setTimeout(() => {
+                                this.saveMessageVisible = false;
+                            }, 2000);
+                        },
+                        error: (err) => {
+                            console.error('Save failed:', err);
+                        }
+                    });
+                    }
+                    },
+
+                    mounted: function () {
+                    performFetch({
+                        url: 'get_list.php',
+                        method: 'GET',
+                        success: (data) => {
+                            try {
+                                const parsed = JSON.parse(data);
+                                console.log("loaded:", parsed);
+                                if (Array.isArray(parsed)) {
+                                    this.existingItems = parsed;
+                                }
+                            } catch (err) {
+                                console.error("Failed to parse JSON:", err);
+                            }
+                        },
+                        error: (err) => {
+                            console.error('Load failed:', err);
+                        }
+                    });
+                    },
+
+                    computed: {
+                    filteredItems() {
+                        if (this.selectedCategoryFilter === 'All') {
+                        return this.existingItems;
+                        }
+                        return this.existingItems.filter(
+                        item => item.category === this.selectedCategoryFilter
+                        );
+                    }
+                    }
+        }).mount("#app");
+    </script>
+</body>
+</html>
